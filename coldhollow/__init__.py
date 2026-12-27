@@ -2,6 +2,6 @@
 
 __version__ = "0.1.0"
 
-from . import data, ensembles, features, models
+from . import calculator, data, ensembles, features, models, proforma
 
-__all__ = ["data", "ensembles", "features", "models", "__version__"]
+__all__ = ["calculator", "data", "ensembles", "features", "models", "proforma", "__version__"]

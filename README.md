@@ -4,14 +4,40 @@
 
 - **Module 20.1 baseline notebook:** [notebooks/capstone_eda.ipynb](notebooks/capstone_eda.ipynb)
 - **Module 24 ensemble notebook:** [notebooks/module_24_ensembles.ipynb](notebooks/module_24_ensembles.ipynb) — Random Forest cuts the Ridge baseline's typical dollar error from ~$981 to ~$626/month (**-36% MAE**) and lifts R² on log-revenue from 0.175 to **0.444**. Honest leave-one-county-out holdout drops it to **0.234** — still above the Ridge baseline, which is the real-world generalization floor.
-- **Phase 2 progress:** Zillow home values ([Phase 2a](#phase-2-enrichment-zillow-home-values)), OpenStreetMap town-attraction features ([Phase 2b](#phase-2b-openstreetmap-town-attraction-features)), and now VT property tax + rooms tax + FRED mortgage rates ([Phase 2c](#phase-2c-operating-costs-and-cash-on-cash-roi)) merged into the panel. The headline shift from Phase 2c: **only 5 of 172 analyzed VT towns are cash-flow positive at today's 7.22% mortgage rate**, and Hancock is #4.
-- **Package:** `pip install -e .` installs `coldhollow` — flat modules for data loading (`coldhollow.data`), feature engineering (`coldhollow.features`), the Ridge baseline (`coldhollow.models`), and Module 24 ensembles (`coldhollow.ensembles`). The Module 24 notebook is deliberately thin because the models are reproducible from a few lines of API.
+- **Phase 2 progress:** Zillow home values ([Phase 2a](#phase-2-enrichment-zillow-home-values)), OpenStreetMap town-attraction features ([Phase 2b](#phase-2b-openstreetmap-town-attraction-features)), and now VT property tax + rooms tax + FRED mortgage rates ([Phase 2c](#phase-2c-operating-costs-and-cash-on-cash-roi)) merged into the panel. Two cost models, two headlines: at a **20% opex bucket**, **7 of 171** towns cash-flow and a small town in Vermont is #1; with the **itemized opex stack** at town-median revenue and 40% occupancy, **0 of 171** towns cash-flow, and that small town’s DSCR is **0.55**.
+- **Calculator:** `python scripts/serve_calculator.py` serves the Vermont STR pro-forma page. Every figure is computed by `coldhollow.proforma`.
+- **Package:** `pip install -e .` installs `coldhollow` — flat modules for data loading (`coldhollow.data`), feature engineering (`coldhollow.features`), the Ridge baseline (`coldhollow.models`), Module 24 ensembles (`coldhollow.ensembles`), and the pro-forma engine (`coldhollow.proforma`). The Module 24 notebook is deliberately thin because the models are reproducible from a few lines of API.
 
 ## Research question
-Can a model built only on public data accurately predict the revenue and return of a short-term rental in rural central Vermont — using Hancock, VT as a case study — and do its predictions hold up in other rural areas with similar characteristics?
+Can a model built only on public data accurately predict the revenue and return of a short-term rental in rural central Vermont — using a small town in Vermont as a case study of small-town dynamics — and do its predictions hold up in other rural areas with similar characteristics?
 
 ## Why this matters
 Buying a rental property is one of the largest financial decisions most people make, and in rural Vermont it is largely guesswork. Paid tools like AirDNA cost hundreds of dollars a year and are weakest in small towns where there are few rentals to compare. Buyers end up trusting sellers' optimistic projections or their own instincts, so overpaying can mean years of negative cash flow while real opportunities stay hidden. A free, transparent tool that reports a realistic revenue range instead of a single number helps ordinary buyers avoid overpaying and spot good deals, and helps lenders and small towns read the same economics the same way.
+
+## Social and environmental impact
+ColdHollow is an investment model. It does not publish an ESG score, a weighted impact index, or a composite rating. Social impact and environmental impact are reported separately, using figures already in this repository or from public sources cited below. A factor with no source on hand is listed as not yet measured.
+
+### Social impact
+Short-term rentals sit inside a small town's housing stock and tourism economy. The figures below describe that setting. They are not a social score.
+
+**Housing.** The project's VHFA housing-stock table (`data/clean/vhfa_str_to_all_homes_by_town.csv`) records Vermont at **337,072** homes, of which **50,742** are seasonal homes (**15.1%**) and **11,935** were active short-term rentals in September 2025 (**3.5%** of homes). Across the 185 towns with a recorded 2025 STR share, the median town share is **2.4%**, and **40** towns are at or above **5%**. The case-study small town in Vermont has **254** homes, **16** active STRs in September 2025 (**6.3%** of homes), and **30** seasonal homes (**11.8%**). Its September STR count rose from **6** in 2019 to **16** in 2025. Finding 4 still holds: STR share barely moves predicted revenue once county and supply are in the model. Share is a housing-context figure here, not a revenue driver.
+
+VHFA's December 8, 2025 analysis, read at [vhfa.org](https://vhfa.org/news/blog/vhfa-data-analysis-uncovers-new-trends-within-vermont-vacation-rentals), reports **16,000** distinct whole-unit listings from September 2024 to September 2025, about **4.6%** of state housing stock, with **10,000 to 12,000** homes available per month, about **3.5%**. VHFA compares Vermont's monthly STR share, about **3.5%**, with a U.S. figure of **1.2%**. VHFA also reports that STRs are often used for tourism, are not under Vermont landlord-tenant law, and that **70%** of listings in that year were available 90 or more days. In a sample of 9,000 listings with identifiable host locations, **60%** listed Vermont as the host's primary location. A July 29, 2025 VHFA note, read at [vhfa.org](https://vhfa.org/news/blog/vermont-visitors-new-data-short-term-rentals-and-vacation-homes), says about **12,000** homes were available to visitors and that vacation homes have been about **15%** of Vermont housing stock. That note says local housing shortages have prompted community discussion. It does not give a shortage count, and this project does not measure displacement.
+
+**Town economics already in the model.** Phase 2c counts property tax, the **9%** state rooms tax, and a **1%** local-option rooms tax in **47** towns. Those lines are public revenue attached to a listing. The project does not total rooms-tax collections. Cash-flow results describe whether a town-median listing covers today's costs: under the 20% operating-cost screen, **7 of 171** towns cash-flow; under the itemized stack at town-median revenue and 40% occupancy, **0 of 171** towns cash-flow. That is investor cash flow, not a measure of wages, local hiring, or visitor spending kept in town.
+
+**Not yet measured for social impact:** jobs and wages tied to STRs, year-round rental conversions, displacement counts, school enrollment, neighbor complaints, and the share of visitor spending that stays in a small town.
+
+### Environmental impact
+The public model records landscape and trip context, and it records utility costs in dollars. It does not measure energy use, emissions, water, waste, or habitat change.
+
+**What the project already records.** Phase 2b uses OpenStreetMap distances and counts for ski areas, lakes, trailheads, and the Green Mountain National Forest, plus great-circle distance to Boston, New York, and Montreal. Those features describe tourism access and trip length. They are not an environmental-impact measure. For the case-study small town, the OSM table records **4.2 km** to the nearest ski area, **3** ski areas within 25 km, **34** trailheads within 15 km, **4.5 km** to the nearest named water body, **51 km** to the Green Mountain National Forest, **229 km** to Boston, and **185 km** to Montreal. Seasonality is large in the revenue model: mud season about **74% below** the Vermont baseline town-month, foliage about **135% above**, summer about **98% above**. That is demand timing, not an emissions inventory.
+
+**Operating costs are dollars, not resource use.** The calculator and itemized stack include electric, propane, trash, septic, and grounds upkeep as costs. The Phase 2c screen uses a **20%** operating-cost bucket. The itemized case for the small town at its ZHVI reports opex of **$17,360**, about **59%** of revenue. Those figures do not convert to kilowatt-hours, gallons, or tons.
+
+**Not yet measured for environmental impact:** electricity and heating fuel use, greenhouse-gas emissions, water use, wastewater beyond the septic cost line, solid-waste tons, road or trail congestion, habitat effects, and flood exposure in this public repository.
+
+The [calculator](#how-to-reproduce) shows the selected town's housing-share and OSM context beside the cash-flow result. It does not turn those figures into a score.
 
 ## Data
 Vermont short-term rental data from the **Vermont Housing Finance Agency** (VHFA, `housingdata.org`), sourced via AirDNA and published through a Tableau Public workbook titled *STR Snapshot*. This notebook reads the Hyper extract bundled inside the downloaded `.twbx` (the uncompressed CSV in the Tableau toolbar is a single-month crosstab; the Hyper extract has the full panel).
@@ -24,7 +50,7 @@ Three tables in `data/clean/`:
 | `vhfa_reserved_only.csv` | 20,281 | 13 | Same panel, reserved listings only (sanity check) |
 | `vhfa_str_to_all_homes_by_town.csv` | 265 | 26 | Town housing stock, STR counts by year, STR share of all homes |
 
-Coverage is January 2018 through September 2026 across 202 Vermont towns (including **Hancock, with 105 months of its own data**). Inside Airbnb does not publish Vermont listings in its free dataset — verified against the city list at `insideairbnb.com/get-the-data/` — so VHFA is the best free Vermont-specific source.
+Coverage is January 2018 through September 2026 across 202 Vermont towns (including **a small town in Vermont, with 105 months of its own data**). Inside Airbnb does not publish Vermont listings in its free dataset — verified against the city list at `insideairbnb.com/get-the-data/` — so VHFA is the best free Vermont-specific source.
 
 ## Approach
 - **Target:** `log1p(Median Revenue)` per town-month. Log-dollar scale is the natural one for a tool whose users read percentages ("this town runs 30% above the state median").
@@ -54,13 +80,13 @@ The Ridge baseline moves R² on log-revenue from zero to **0.175** and cuts the 
 2. **County fixed effects matter a lot.** Chittenden +54%, Lamoille +37%, Bennington +43%, Addison +26% versus Grand Isle −57%, Franklin −55%, Essex −43%. Which half of the state a listing is in is already a reliable prior before any property-level detail. See [`images/correlation_heatmap.png`](images/correlation_heatmap.png).
 3. **Supply drives revenue roughly log-linearly.** Each doubling of active listings in a town-month corresponds to about a **+20%** median revenue. Bigger markets both command and support higher medians. See [`images/supply_vs_revenue.png`](images/supply_vs_revenue.png).
 4. **STR share of housing stock is a story feature, not a predictor.** `str_share_2025` barely moves the Ridge coefficient once county and supply are in the model. "How saturated is this town with STRs" is less informative for revenue than "where in the state and what time of year."
-5. **Hancock is noisy but sits in the right neighborhood.** Baseline MAE is **~$1,230/month** on the 105 Hancock town-months; MAPE is inflated by small numerators. The town-level data is lumpy because Hancock has 3–6 active listings in a typical month. The Module 24 ground-truth check against the author's own property's booking history is the real validation. See [`images/hancock_actual_vs_predicted.png`](images/hancock_actual_vs_predicted.png).
+5. **A small town in Vermont is noisy but sits in the right neighborhood.** Baseline MAE is **~$1,230/month** on that town's 105 town-months; MAPE is inflated by small numerators. The town-level data is lumpy because a small Vermont town has 3–6 active listings in a typical month. The Module 24 ground-truth check against the author's own property's booking history is the real validation. See [`images/small_town_actual_vs_predicted.png`](images/small_town_actual_vs_predicted.png).
 
 ## Limitations (what Module 20.1 does not solve)
 - **VHFA aggregates to town × month, so there is no per-listing data.** Features that would matter for a specific property — property type, specific amenities, photo quality, exact lat/lon, review text — are not available at this granularity.
 - **The dataset is Vermont-only.** The capstone's rural-STR thesis also covers the Adirondacks, northern NH, and western Maine, but Inside Airbnb does not cover those either, and VHFA is a Vermont agency.
 - **The dataset ends September 2026.** Fall foliage 2026 is partial coverage.
-- **Hancock itself is too small to train on.** Town-level median with 3–6 listings is noisy; real validation needs the author's own booking history, added in Module 24.
+- **A small town in Vermont is itself too small to train on.** Town-level median with 3–6 listings is noisy; real validation needs the author's own booking history, added in Module 24.
 
 ## Next steps (Module 24 and beyond)
 - Ensemble models (random forest, gradient boosting) for the non-linear interactions Ridge can't capture, compared against this Module 20.1 baseline.
@@ -69,7 +95,7 @@ The Ridge baseline moves R² on log-revenue from zero to **0.175** and cuts the 
 - Zillow ZHVI/ZORI and county assessor data to turn revenue into cash-on-cash ROI.
 - NLP sentiment on guest reviews.
 - Monte Carlo simulation on rate / occupancy / cost uncertainty for a best-, typical-, and worst-case ROI band.
-- Ground-truth validation against the author's own Hancock, VT booking history.
+- Ground-truth validation against the author's own booking history for a small town in Vermont.
 - A generative-AI chatbot as the delivery layer, where every number comes from the trained models rather than the LLM itself.
 
 ## Phase 2 enrichment: Zillow home values
@@ -92,24 +118,24 @@ Defining a simple screening metric — `gross_yield = 12 × median_monthly_reven
 
 - **Vermont median gross STR yield: 6.1%**
 - **90th percentile: 9.0%**
-- **Top of the list — Hancock, Addison County — 12.6% at a ZHVI of ~$233K, with mean 14 active listings and 43% occupancy.**
+- **Top of the list — a small town in Vermont — 12.6% at a ZHVI of ~$233K, with mean 14 active listings and 43% occupancy.**
 
-Hancock is the author's own market. The merged dataset puts it at the **#1 highest-yielding rural STR micromarket in Vermont**, more than 2× the state median, which is direct, reproducible validation of the capstone's rural-opportunity thesis.
+This small town is the author's own market. The merged dataset puts it at the **#1 highest-yielding rural STR micromarket in Vermont**, more than 2× the state median, which is direct, reproducible validation of the capstone's rural-opportunity thesis.
 
-![Top 20 Vermont towns by gross STR yield, Hancock highlighted in red](images/top_yield_towns.png)
+![Top 20 Vermont towns by gross STR yield, the case-study small town highlighted in red](images/top_yield_towns.png)
 
-The scatter of ZHVI vs. estimated annual revenue shows the same pattern from another angle — most towns cluster along a diagonal, with Hancock sitting above it (lower ZHVI than its revenue level would suggest) alongside similar small Addison / Lamoille / Essex / Windham towns.
+The scatter of ZHVI vs. estimated annual revenue shows the same pattern from another angle — most towns cluster along a diagonal, with this small Vermont town sitting above it (lower ZHVI than its revenue level would suggest) alongside similar small Addison / Lamoille / Essex / Windham towns.
 
 ![Vermont towns: typical home value vs. estimated per-listing STR revenue](images/zhvi_vs_revenue_yield.png)
 
 **Caveats to state up front in the write-up:**
 - This is a **gross yield, not cash-on-cash return.** Operating costs (property tax, lodging tax, cleaning, insurance), mortgage servicing, management fees, and vacancy on small-listing towns are not yet included — Phase 2 continues with those.
 - `Median Revenue` is the median across active listings in that town-month. A specific property can earn above or below it depending on size, bedrooms, amenities, and photos — exactly the heterogeneity the Module 24 ensemble work and OSM amenity features are meant to capture.
-- Small-town medians are noisy; the 12.6% Hancock figure averages 20 months of data but each month's reading has wide confidence intervals.
+- Small-town medians are noisy; the 12.6% figure for this small Vermont town averages 20 months of data but each month's reading has wide confidence intervals.
 
 ## Phase 2b: OpenStreetMap town-attraction features
 
-Phase 2a confirmed Hancock sits at the top of Vermont yields but did not explain **why**. Phase 2b layers in town-level attraction features from OpenStreetMap and simple weekend-trip drive-time proxies.
+Phase 2a confirmed a small town in Vermont sits at the top of Vermont yields but did not explain **why**. Phase 2b layers in town-level attraction features from OpenStreetMap and simple weekend-trip drive-time proxies.
 
 **Data added**
 
@@ -147,13 +173,13 @@ Rerunning the same Ridge pipeline on the ZHVI-matched 15,476-row subset, adding 
 
 Seasonality still dominates (foliage +49.5%, mud season −43.9%, summer +44.9%). After that, the newly added features that actually survive regularization are the three **drive-time features to Boston, Montreal, and NYC** (each about −14% to −17% per standard deviation further out) and **`log_zhvi`** (+16%) — not the individual ski or lake counts. Individual amenity counts regularize toward zero, which is the honest signal that **it is the composite of being close to a major Northeast city** *and* **having a cluster of attractions** that drives revenue, not any single amenity on its own. That is the kind of non-linear interaction a Ridge model can't express — exactly the gap ensemble models in Module 24 are meant to close.
 
-**Why Hancock still looks great**
+**Why this small town still looks great**
 
-Hancock's OSM features: 4.2 km to the nearest ski area, 3 ski areas within 25 km, 34 trailheads within 15 km, 229 km (≈3.5 hr) from Boston, 185 km (≈3 hr) from Montreal. Dense attractions, within weekend-trip range of two major cities, inside Green Mountain National Forest — a textbook rural-STR profile — paired with a ZHVI of only $233K. The combination is what makes its 12.6% gross yield reproducible rather than a fluke.
+This small town's OSM features: 4.2 km to the nearest ski area, 3 ski areas within 25 km, 34 trailheads within 15 km, 229 km (≈3.5 hr) from Boston, 185 km (≈3 hr) from Montreal. Dense attractions, within weekend-trip range of two major cities, inside Green Mountain National Forest — a textbook rural-STR profile — paired with a ZHVI of only $233K. The combination is what makes its 12.6% gross yield reproducible rather than a fluke.
 
 ## Phase 2c: operating costs and cash-on-cash ROI
 
-Phase 2a and 2b showed that Hancock sits at the top of Vermont gross yields and has a textbook rural-STR attraction profile. But a 12.6% **gross** yield ratio does not say whether the property actually cash-flows — that depends on property tax, mortgage servicing cost, and operating expenses. Phase 2c adds the cost side.
+Phase 2a and 2b showed that a small town in Vermont sits at the top of Vermont gross yields and has a textbook rural-STR attraction profile. But a 12.6% **gross** yield ratio does not say whether the property actually cash-flows — that depends on property tax, mortgage servicing cost, and operating expenses. Phase 2c adds the cost side.
 
 **Data added**
 
@@ -164,14 +190,14 @@ Phase 2a and 2b showed that Hancock sits at the top of Vermont gross yields and 
 | `data/clean/vt_rooms_tax.csv` | 47 | VT Dept of Taxes Local Option Tax page (HTML tables) | VT towns with a 1% local-option rooms tax on top of the 9% state rate |
 | `data/clean/vt_town_cash_flow.csv` | 172 | derived | Per-town pro-forma: ZHVI, annual revenue, property tax, mortgage, NOI, cap rate, cash-on-cash, DSCR |
 
-`scripts/fetch_operating_costs.py` runs all three pulls; outputs are cached under `data/raw/vt_tax/` and `data/raw/fred/`. Pass `--refresh` to re-download.
+`scripts/build_cash_flow.py` rebuilds the pro-forma table and chart. `scripts/fetch_operating_costs.py` runs all three pulls; outputs are cached under `data/raw/vt_tax/` and `data/raw/fred/`. Pass `--refresh` to re-download.
 
 **Pro-forma assumptions (per-town, standard investment-property template)**
 
 - **Purchase price** = 2025+ average Zillow ZHVI for the town
 - **Down payment** = 20%; **mortgage** = 30-year fixed at the latest FRED monthly rate (7.22% as of Dec 2026)
 - **Annual revenue** = 12 × 2025+ average VHFA median monthly revenue
-- **Property tax** = ZHVI × town nonhomestead rate (`ed_nonhomestead_rate + municipal_rate`)
+- **Property tax** = ZHVI × CLA × town nonhomestead rate (education + municipal + local agreement). Vermont rates apply to assessed value, and CLA converts market value to assessed value
 - **Operating expense** = 20% of annual revenue (management + cleaning + utilities + insurance + supplies), an industry mid-range estimate — a sensitivity here is in-scope for Module 24
 - **NOI** = revenue − tax − opex; **cap rate** = NOI / ZHVI; **cash flow** = NOI − annual mortgage; **cash-on-cash ROI** = cash flow / down payment; **DSCR** = NOI / annual mortgage
 
@@ -179,23 +205,48 @@ Phase 2a and 2b showed that Hancock sits at the top of Vermont gross yields and 
 
 ![Cash-on-cash ranking](images/cash_on_cash_ranking.png)
 
-At today's 7.22% mortgage rate, **only 5 of 172 analyzed VT towns produce positive cash-on-cash ROI** under this pro-forma, and only one (Troy) clears the 1.25 DSCR hurdle lenders typically require for investment property. The top 5:
+This ranking is the **20% opex screening model**. At today's 7.22% mortgage rate, **only 7 of 171 analyzed VT towns produce positive cash-on-cash ROI** under that bucket, and only one small town in Vermont clears the 1.25 DSCR hurdle lenders typically require for investment property. Rutland is excluded because it has no matched tax rate. The 7:
 
 | Rank | Town | ZHVI | Annual revenue | Cap rate | Cash-on-cash | DSCR | Local-option rooms tax |
 |---|---|---|---|---|---|---|---|
-| 1 | Troy | $302K | $34,757 | 7.7% | **+6.1%** | 1.19 | No |
-| 2 | Whitingham | $329K | $36,808 | 7.2% | +3.4% | 1.11 | No |
-| 3 | Eden | $301K | $36,668 | 7.1% | +3.0% | 1.09 | No |
-| 4 | **Hancock** | **$233K** | **$29,326** | **7.1%** | **+2.7%** | **1.08** | **No** |
-| 5 | Granville | $248K | $29,961 | 6.9% | +1.8% | 1.06 | No |
+| 1 | **A small town in VT** | **$233K** | **$29,326** | **8.3%** | **+8.9%** | **1.27** | **No** |
+| 2 | Eden | $301K | $36,668 | 8.1% | +7.7% | 1.24 | No |
+| 3 | Granville | $248K | $29,961 | 8.1% | +7.7% | 1.23 | No |
+| 4 | Troy | $302K | $34,757 | 7.8% | +6.2% | 1.19 | No |
+| 5 | Whitingham | $329K | $36,808 | 7.1% | +2.7% | 1.08 | No |
+| 6 | Belvidere | $331K | $33,713 | 6.6% | +0.4% | 1.01 | No |
+| 7 | Ludlow | $580K | $57,914 | 6.5% | +0.0% | 1.00 | Yes |
 
-Hancock's full pro-forma: $233K purchase → $47K down → $29K annual revenue → $7K property tax → $6K opex → $16K NOI → $15K mortgage → **$1,252 annual cash flow on a $47K down payment = 2.7% cash-on-cash**. Modest in absolute terms, but it is the only ski-adjacent town in the top 5 (the other four cash-flowing towns are rural non-ski towns with lower gross yields and lower total return potential).
+This small town's full pro-forma: $233K purchase → $47K down → $29K annual revenue → $4K property tax → $6K opex → $19K NOI → $15K mortgage → **$4,142 annual cash flow on a $47K down payment = 8.9% cash-on-cash**.
+
+**Correction (December 2026).** An earlier version applied Vermont's tax rates to full market value instead of assessed value. That overstated property tax in most towns and reported 5 of 172 towns as cash-flow positive, with this small Vermont town at #4.
+
+**Sensitivity to operating costs**
+
+The 20% result depends heavily on the blended operating-cost assumption:
+
+| Operating costs (% of revenue) | Cash-flow-positive towns |
+|---|---|
+| 20% | 7 |
+| 25% | 4 |
+| 30% | 4 |
+| 35% or more | 0 |
+
+**Itemized opex stack (Module 25 / calculator defaults)**
+
+The screening model’s 20% bucket is a single line. The v0 engine and calculator split costs into insurance, utilities, cleaning, maintenance reserve, and the rest. At those defaults, town-median revenue, 40% occupancy, 25% down, and a 7.2% 30-year loan:
+
+- **0 of 171 towns cash-flow**
+- This small town at its ZHVI (~$233K): opex **$17,360** (about **59% of revenue**), cash flow **−$6,372**, cash-on-cash **−10.9%**, DSCR **0.55**
+- Cleaning at 25% of revenue already exceeds the old 20% bucket before insurance, utilities, or the maintenance reserve
+
+A well-run listing above the town median can still work; the town-median + itemized-cost case does not. Use the 20% table as a cheap screen, and the itemized stack before treating a town as cash-flow positive.
 
 **The story shift**
 
-Phase 2a's "Hancock has the #1 gross yield in Vermont" is still true. Phase 2c reveals **why that matters**: once you honestly account for today's mortgage cost, most of Vermont's high-gross-yield towns actually lose money every year. Ludlow (Okemo ski town) has a 5.8% cap rate but **−3.6% cash-on-cash** because its $580K home price means the mortgage ($37.9K/yr) swamps the NOI ($33.7K/yr). The bar is not "find a high-yield town" — it is **"find a town where revenue × cap rate exceeds the current debt-service cost on today's price,"** and that is a very short list right now.
+Phase 2a's finding that a small town in Vermont has the #1 gross yield in Vermont is still true. Under the 20% screen, that small town also ranks first after costs. Under the itemized stack, even this small town loses money at town-median revenue. Once today's mortgage cost is counted, most of Vermont's high-gross-yield towns lose money every year. Ludlow (Okemo ski town) only breaks even on the 20% screen, because the mortgage on its $580K home price ($37.9K/yr) uses up its entire NOI. The bar is not "find a high-yield town" but **"find a town where income after costs exceeds the debt service on today's price."**
 
-For a buyer with an existing low-rate mortgage, or paying cash, or operating well above the median occupancy, the picture is more favorable than this pro-forma — these assumptions are the honest baseline for a cold buyer purchasing at market today.
+For a buyer with an existing low-rate mortgage, or paying cash, or operating well above the median occupancy, the picture is more favorable than either town-median pro-forma.
 
 ## Repository structure
 ```
@@ -214,7 +265,8 @@ For a buyer with an existing low-rate mortgage, or paying cash, or operating wel
 ├── scripts/
 │   ├── fetch_zillow.py            (Phase 2a: Zillow ZHVI+ZORI download + VT filter)
 │   ├── fetch_osm.py               (Phase 2b: Overpass API + per-town feature engineering)
-│   └── fetch_operating_costs.py   (Phase 2c: FRED mortgage + VT property tax + VT rooms tax)
+│   ├── fetch_operating_costs.py   (Phase 2c: FRED mortgage + VT property tax + VT rooms tax)
+│   └── build_cash_flow.py         (Phase 2c: per-town pro-forma + ranking chart)
 ├── data/
 │   ├── raw/                       (VHFA .twbx, Zillow raw CSVs, OSM JSON, VT tax XLSX — bulky CSVs gitignored)
 │   └── clean/                     (CSVs the loaders read)
@@ -228,6 +280,11 @@ For a buyer with an existing low-rate mortgage, or paying cash, or operating wel
 ```bash
 pip install -e .                           # installs the `coldhollow` package
 pip install -r requirements.txt            # notebook/plotting extras
+pip install -e ".[dev]"                    # pytest
+
+pytest                                     # mortgage, CLA tax, Phase 2c, town lists
+python scripts/build_calculator_towns.py   # rewrite both calculator town JSON files
+python scripts/serve_calculator.py         # http://127.0.0.1:8765 — cash flow plus town housing and map context; no impact score
 
 jupyter notebook notebooks/capstone_eda.ipynb
 jupyter notebook notebooks/module_24_ensembles.ipynb

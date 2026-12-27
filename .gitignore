@@ -24,5 +24,17 @@ data/raw/zillow/*.csv
 # Prior Module-11 used-car CSV: too large for a plain GitHub push
 archive/module_11/vehicles.csv
 
+# Private data: never commit
+data/raw/hospitable/
+data/private/
+
+# Booking extracts belong in data/private, never in the public clean folder
+data/clean/example_property_monthly.csv
+data/clean/*booking*
+
+# Statewide property records: rebuildable via scripts/fetch_vt_properties.py
+data/raw/vt_properties/
+data/clean/vt_properties.csv.gz
+
 # Claude's local project metadata
 .claude/

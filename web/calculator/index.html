@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ColdHollow — Vermont STR Pro-forma Calculator</title>
+<meta name="claude:search" content="A Vermont short-term-rental pro-forma calculator. Pick a Vermont town, enter a purchase price and loan terms, and see annual cash flow, cap rate, cash-on-cash return, DSCR, and a line-by-line expense stack — all modeled with town-level median revenue, VT property-tax rates, CLA adjustments, and illustrative operating-cost defaults. Resembles a rental-property calculator or BiggerPockets-style STR underwriting sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:    #F5F1E8;
+    --paper-2:  #EDE7D6;
+    --ink:      #1A1F17;
+    --ink-2:    #3E4639;
+    --muted:    #6B7560;
+    --rule:     #D8D1BE;
+    --forest:   #1E3A2B;
+    --forest-2: #2D5234;
+    --brass:    #B59456;
+    --brass-2:  #8E6F3B;
+    --good:     #2D5234;
+    --warn:     #B0772E;
+    --bad:      #8B2F26;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+  body { min-height: 100vh; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 28px 80px; }
+  header.site {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0 48px;
+  }
+  .brand {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600; font-size: 22px; letter-spacing: -0.01em;
+    color: var(--forest);
+  }
+  .brand .dot { color: var(--brass); }
+  header .meta { font-size: 13px; color: var(--muted); }
+  header .meta a { color: var(--forest); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  header .meta a:hover { border-color: var(--forest); }
+
+  .hero { margin-bottom: 44px; max-width: 760px; }
+  .hero h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 500; font-size: 48px; line-height: 1.05; letter-spacing: -0.02em;
+    margin: 0 0 16px; color: var(--ink);
+  }
+  .hero h1 em { font-style: italic; color: var(--forest-2); }
+  .hero p { font-size: 17px; color: var(--ink-2); margin: 0 0 8px; max-width: 640px; }
+  .hero p.small { font-size: 14px; color: var(--muted); margin-top: 20px; }
+
+  .calculator {
+    display: grid;
+    grid-template-columns: minmax(340px, 1fr) minmax(400px, 1.2fr);
+    gap: 32px;
+    align-items: start;
+  }
+  @media (max-width: 880px) {
+    .calculator { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 36px; }
+  }
+
+  .panel {
+    background: #FBF8EF;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 24px 24px 20px;
+  }
+  .panel h2 {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+    font-size: 15px; letter-spacing: 0.02em; text-transform: uppercase;
+    color: var(--brass-2); margin: 0 0 16px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .section + .section { margin-top: 22px; }
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 10px;
+  }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: var(--ink-2); font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; }
+  .field label .hint { color: var(--muted); font-weight: 400; font-size: 11px; }
+  .field input, .field select {
+    width: 100%; font: inherit; font-family: 'JetBrains Mono', monospace;
+    padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px;
+    background: #fff; color: var(--ink);
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--forest-2);
+    box-shadow: 0 0 0 3px rgba(45, 82, 52, 0.15);
+  }
+  .field input.override { background: #FFF9E6; border-color: var(--brass); }
+
+  details.assumptions { margin-top: 22px; }
+  details.assumptions summary {
+    cursor: pointer; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    padding: 8px 0; list-style: none;
+  }
+  details.assumptions summary::-webkit-details-marker { display: none; }
+  details.assumptions summary::before {
+    content: '▸'; display: inline-block; margin-right: 6px; transition: transform 0.15s;
+  }
+  details.assumptions[open] summary::before { transform: rotate(90deg); }
+  details.assumptions .field-grid { padding-top: 12px; }
+
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin-bottom: 22px;
+  }
+  .stat {
+    background: var(--paper-2); border: 1px solid var(--rule);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .stat.hero-stat { grid-column: 1 / -1; padding: 20px; }
+  .stat .k { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .stat .v {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 500;
+    font-size: 28px; letter-spacing: -0.02em; line-height: 1;
+    color: var(--ink);
+  }
+  .stat.hero-stat .v { font-size: 44px; }
+  .stat .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .v.pos { color: var(--good); }
+  .v.neg { color: var(--bad); }
+  .v.warn { color: var(--warn); }
+
+  .stack { margin-top: 10px; }
+  .stack table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .stack td { padding: 6px 2px; border-bottom: 1px solid var(--rule); font-family: 'JetBrains Mono', monospace; }
+  .stack td:first-child { font-family: 'Inter', sans-serif; color: var(--ink-2); }
+  .stack td:last-child { text-align: right; }
+  .stack tr.total td { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--ink); padding-top: 10px; }
+  .stack tr.section-head td {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); padding-top: 14px; border-bottom: none;
+    font-family: 'Inter', sans-serif;
+  }
+  .stack tr.headline td {
+    font-weight: 600; color: var(--ink); border-top: 1px solid var(--ink);
+    border-bottom: none; padding-top: 10px; padding-bottom: 10px;
+  }
+
+  footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer a { color: var(--forest); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  footer a:hover { border-color: var(--forest); }
+
+  .notice { font-size: 12px; color: var(--muted); margin-top: 8px; font-style: italic; }
+  .impact {
+    margin-top: 28px;
+    background: #FBF8EF;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .impact h2 {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+    font-size: 15px; letter-spacing: 0.02em; text-transform: uppercase;
+    color: var(--brass-2); margin: 0 0 12px;
+  }
+  .impact h3 {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+    font-size: 18px; margin: 18px 0 8px; color: var(--forest);
+  }
+  .impact p, .impact li { font-size: 14px; color: var(--ink-2); }
+  .impact ul { margin: 8px 0 0 18px; padding: 0; }
+  .impact .town-facts { margin-top: 8px; }
+  .compare { margin-top: 10px; margin-bottom: 22px; }
+  .compare-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .compare table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .compare th {
+    text-align: right; font-weight: 500; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--rule);
+  }
+  .compare th:first-child { text-align: left; }
+  .compare td { padding: 8px 6px; border-bottom: 1px solid var(--rule); font-family: 'JetBrains Mono', monospace; text-align: right; }
+  .compare td:first-child { font-family: 'Inter', sans-serif; text-align: left; color: var(--ink-2); }
+  .compare tr.you td { background: var(--paper-2); font-weight: 600; color: var(--ink); }
+  .compare tr.you td:first-child { color: var(--forest); }
+  .compare .pos { color: var(--good); }
+  .compare .neg { color: var(--bad); }
+  .compare .warn { color: var(--warn); }
+  .derived {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--brass-2);
+    background: var(--paper-2); border: 1px dashed var(--rule); border-radius: 6px;
+    padding: 6px 10px; text-align: center;
+  }
+  .tabs {
+    display: flex; gap: 2px; margin: -4px -4px 20px; border-bottom: 1px solid var(--rule);
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 10px 16px; font-family: 'Fraunces', Georgia, serif;
+    font-size: 15px; font-weight: 500; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn:hover { color: var(--ink-2); }
+  .tab-btn.active { color: var(--forest); border-bottom-color: var(--brass); }
+  .toggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .toggle .hint { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--forest); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 1fr 92px;
+    gap: 10px;
+    align-items: center;
+  }
+  .slider-row input[type="range"] {
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    accent-color: var(--forest);
+    height: 28px;
+    cursor: pointer;
+  }
+  .slider-row input[type="number"] {
+    padding: 6px 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="site">
+  <div class="brand">ColdHollow<span class="dot">.</span></div>
+  <div class="meta">Vermont STR investment analysis</div>
+</header>
+
+<section class="hero">
+  <h1>Will this Vermont STR <em>actually</em> make money?</h1>
+  <p>Model a short-term-rental purchase with town-level revenue medians, Vermont property-tax rates with CLA adjustments, and a full operating-cost stack.</p>
+  <p class="small">This opens on a made-up property in a made-up Vermont town. The figures are illustrative, not the results of any real property, and show a strong year for a well-run rental. Most listings earn far less: compare the town median row. Pick a real town to load its public data, then change any number.</p>
+</section>
+
+<section class="calculator">
+
+  <div class="panel inputs">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="property" role="tab">Property</button>
+      <button type="button" class="tab-btn" data-tab="loan" role="tab">Loan</button>
+      <button type="button" class="tab-btn" data-tab="operations" role="tab">Operations</button>
+    </div>
+
+    <div class="tab-content active" data-tab-content="property">
+      <div class="field-grid">
+        <div class="field full">
+          <label>Town <span class="hint" id="town-hint"></span></label>
+          <select id="town"></select>
+        </div>
+        <div class="field">
+          <label>Purchase price <span class="hint">$</span></label>
+          <input id="price" type="number" min="0" step="1000" value="270000" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Bedrooms</label>
+          <input id="bedrooms" type="number" min="1" max="12" step="1" value="3" inputmode="numeric">
+        </div>
+        <div class="field full">
+          <label>Nightly rate <span class="hint" id="rate-hint">$/night</span></label>
+          <input id="nightly-rate" type="number" min="0" step="5" value="365" inputmode="numeric">
+        </div>
+        <div class="field full">
+          <label>Occupancy <span class="hint">% of nights</span></label>
+          <input id="occupancy" type="number" min="0" max="100" step="1" value="60" inputmode="decimal">
+        </div>
+        <label class="toggle"><input id="operate" type="checkbox"> Have us operate it <span class="hint">adds a 20% management fee</span></label>
+        <div class="field full">
+          <div class="derived" id="derived-line">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" data-tab-content="loan">
+      <div class="field-grid">
+        <div class="field full">
+          <label>Assessed value <span class="hint" id="assessed-hint">auto</span></label>
+          <input id="assessed" type="number" min="0" step="1000" placeholder="price × town CLA" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Down payment <span class="hint">%</span></label>
+          <input id="down" type="number" min="0" max="100" step="0.5" value="25" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>Rate <span class="hint">% / yr</span></label>
+          <input id="rate" type="number" min="0" max="15" step="0.05" value="7.2" inputmode="decimal">
+        </div>
+        <div class="field full">
+          <label>Term <span class="hint">years</span></label>
+          <input id="term" type="number" min="1" max="40" step="1" value="30" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" data-tab-content="operations">
+      <div class="section">
+        <div class="section-label">Scales with bedrooms &amp; occupancy</div>
+        <div class="field-grid">
+          <div class="field full"><label>Cleaning <span class="hint">% of booking revenue · typical 20–30%</span></label><input id="cln-pct" type="number" min="0" max="100" step="0.5" value="27" inputmode="decimal"></div>
+          <div class="field"><label>Avg stay <span class="hint">nights</span></label><input id="avg-stay" type="number" min="1" max="30" step="0.1" value="3" inputmode="decimal"></div>
+          <div class="field"><label>Management <span class="hint">% of rev</span></label><input id="mgmt" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"></div>
+          <div class="field"><label>Electric base <span class="hint">$/yr idle</span></label><input id="electric-base" type="number" min="0" step="100" value="870" inputmode="numeric"></div>
+          <div class="field"><label>Electric <span class="hint">$/BR/night</span></label><input id="electric-per" type="number" min="0" step="0.25" value="3.9" inputmode="decimal"></div>
+          <div class="field"><label>Propane base <span class="hint">$/yr idle</span></label><input id="propane-base" type="number" min="0" step="100" value="540" inputmode="numeric"></div>
+          <div class="field"><label>Propane <span class="hint">$/BR/night</span></label><input id="propane-per" type="number" min="0" step="0.25" value="3.35" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-label">Fixed annual</div>
+        <div class="field-grid">
+          <div class="field full">
+            <label>Insurance <span class="hint">% of value</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="3" step="0.05" value="0.5" data-sync="ins-pct" aria-label="Insurance percent of value">
+              <input id="ins-pct" type="number" min="0" max="5" step="0.05" value="0.5" inputmode="decimal">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Internet <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="4000" step="10" value="740" data-sync="internet" aria-label="Internet annual cost">
+              <input id="internet" type="number" min="0" step="10" value="740" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Trash <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="2500" step="10" value="530" data-sync="trash" aria-label="Trash annual cost">
+              <input id="trash" type="number" min="0" step="10" value="530" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Pest control <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="2500" step="10" value="630" data-sync="pest" aria-label="Pest control annual cost">
+              <input id="pest" type="number" min="0" step="10" value="630" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Septic <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="1500" step="5" value="70" data-sync="septic" aria-label="Septic annual cost">
+              <input id="septic" type="number" min="0" step="5" value="70" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Software <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="3000" step="10" value="550" data-sync="software" aria-label="Software annual cost">
+              <input id="software" type="number" min="0" step="10" value="550" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Guest supplies <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="5000" step="10" value="1240" data-sync="supplies" aria-label="Guest supplies annual cost">
+              <input id="supplies" type="number" min="0" step="10" value="1240" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Grounds upkeep <span class="hint">$/yr</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="8000" step="10" value="1560" data-sync="grounds" aria-label="Grounds upkeep annual cost">
+              <input id="grounds" type="number" min="0" step="10" value="1560" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Maintenance reserve <span class="hint">% of value</span></label>
+            <div class="slider-row">
+              <input type="range" min="0" max="5" step="0.1" value="1.0" data-sync="maint-pct" aria-label="Maintenance reserve percent of value">
+              <input id="maint-pct" type="number" min="0" max="5" step="0.1" value="1.0" inputmode="decimal">
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="notice">Defaults are illustrative, not any property's actual costs. Replace them with real quotes and bills.</p>
+    </div>
+  </div>
+
+  <div class="panel outputs">
+    <h2>The numbers</h2>
+
+    <div class="stats">
+      <div class="stat hero-stat">
+        <div class="k">Annual cash flow</div>
+        <div class="v" id="out-cash">—</div>
+        <div class="sub" id="out-cash-sub">after all expenses &amp; debt service</div>
+      </div>
+      <div class="stat">
+        <div class="k">DSCR</div>
+        <div class="v" id="out-dscr">—</div>
+        <div class="sub" id="out-dscr-sub"></div>
+      </div>
+      <div class="stat">
+        <div class="k">Cap rate</div>
+        <div class="v" id="out-cap">—</div>
+        <div class="sub">NOI / price</div>
+      </div>
+      <div class="stat">
+        <div class="k">Cash-on-cash</div>
+        <div class="v" id="out-coc">—</div>
+        <div class="sub">return on down payment</div>
+      </div>
+      <div class="stat">
+        <div class="k">Break-even occupancy</div>
+        <div class="v" id="out-be">—</div>
+        <div class="sub">of current revenue, to cover all costs</div>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-label">Same property, different revenue — how your inputs compare to town benchmarks</div>
+      <table id="compare-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Revenue</th>
+            <th>Cash flow</th>
+            <th>DSCR</th>
+            <th>Cap rate</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="stack">
+      <table id="stack-table">
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<section class="impact" id="impact">
+  <h2>Social and environmental impact</h2>
+  <p>This page estimates cash flow. It does not compute an ESG score or a combined impact rating. Social and environmental context are shown separately, using the town's public housing and map records where those records exist.</p>
+  <h3>Social</h3>
+  <p>Vermont Housing Finance Agency figures, read from VHFA's December 8, 2025 analysis, put monthly short-term rentals at about 3.5% of Vermont housing stock, above a U.S. share of 1.2%. The project housing table records 11,935 active Vermont STRs in September 2025, 3.5% of 337,072 homes, and 50,742 seasonal homes, 15.1%. STR share is housing context. In the revenue model it is a weak predictor once county and supply are included.</p>
+  <div class="town-facts" id="impact-social">Pick a town to see its housing-stock figures.</div>
+  <p class="notice">Not yet measured here: jobs, wages, year-round rental conversions, displacement counts, and visitor spending kept in town. Rooms tax and property tax appear in the cash-flow stack as public charges, not as a social score.</p>
+  <h3>Environmental</h3>
+  <p>OpenStreetMap distances describe ski, lake, trail, forest, and city access. Electric, propane, trash, and septic appear in the cost stack on this page as dollar costs. Those lines are not energy, emissions, water, or waste measurements.</p>
+  <div class="town-facts" id="impact-env">Pick a town to see its map-context figures.</div>
+  <p class="notice">Not yet measured here: electricity and fuel use, greenhouse gases, water use, waste tons, traffic, habitat change, and flood exposure.</p>
+</section>
+
+<footer>
+  <div>Example property is illustrative; projections are not a promise of returns. Figures are computed by the ColdHollow Python engine. Town data from VHFA panel, Zillow ZHVI, FRED, VT property tax &amp; CLA, OSM. Serve with <code>python scripts/serve_calculator.py</code>.</div>
+  <div><a href="https://github.com/" target="_blank" rel="noopener">ColdHollow on GitHub</a></div>
+</footer>
+
+</div>
+
+<script>
+const fmt$ = (n, digits = 0) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const fmtPct = (n, digits = 2) => (n * 100).toFixed(digits) + '%';
+
+let TOWNS = [];
+let townByName = {};
+let renderSeq = 0;
+
+function townDefaults(t) {
+  return {
+    town: t.town,
+    county: t.county,
+    zhvi: t.zhvi,
+    annualRevenue: t.annual_rev,
+    taxRatePct: t.total_nonhomestead_rate,
+    cla: t.cla,
+    hasLocalRooms: !!t.local_option_rooms,
+    allHomes: t.all_homes,
+    seasonalHomes: t.seasonal_homes,
+    seasonalShare: t.seasonal_share,
+    strShare2025: t.str_share_2025,
+    activeStrs2025: t.active_strs_2025,
+    distSkiKm: t.dist_ski_km,
+    trailheads15km: t.n_trailheads_15km,
+    distLakeKm: t.dist_lake_km,
+    distGmnfKm: t.dist_gmnf_km,
+    distBostonKm: t.dist_boston_km,
+    distMontrealKm: t.dist_montreal_km,
+  };
+}
+
+function fmtMaybe(value, digits, suffix) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'not yet measured';
+  return Number(value).toFixed(digits) + suffix;
+}
+
+function renderImpact(town) {
+  const social = document.getElementById('impact-social');
+  const env = document.getElementById('impact-env');
+  if (!town || town.town === 'Example Vermont town') {
+    social.textContent = 'The example town is made up, so its housing-stock figures are not yet measured.';
+    env.textContent = 'The example town is made up, so its map-context figures are not yet measured.';
+    return;
+  }
+  const homes = town.allHomes == null ? 'not yet measured' : Number(town.allHomes).toLocaleString();
+  const strs = town.activeStrs2025 == null ? 'not yet measured' : Number(town.activeStrs2025).toLocaleString();
+  const seasonal = town.seasonalHomes == null ? 'not yet measured' : Number(town.seasonalHomes).toLocaleString();
+  social.innerHTML = `<strong>${town.town}</strong>: ${homes} homes; ${strs} active STRs in September 2025 (${town.strShare2025 == null ? 'STR share not yet measured' : fmtPct(town.strShare2025, 1) + ' of homes'}); ${seasonal} seasonal homes (${town.seasonalShare == null ? 'seasonal share not yet measured' : fmtPct(town.seasonalShare, 1)}). Rooms tax on this town is ${town.hasLocalRooms ? '10% with the local option' : 'the 9% state rate'}.`;
+  env.innerHTML = `<strong>${town.town}</strong>: nearest ski area ${fmtMaybe(town.distSkiKm, 1, ' km')}; trailheads within 15 km ${fmtMaybe(town.trailheads15km, 0, '')}; nearest named water ${fmtMaybe(town.distLakeKm, 1, ' km')}; Green Mountain National Forest ${fmtMaybe(town.distGmnfKm, 1, ' km')}; Boston ${fmtMaybe(town.distBostonKm, 0, ' km')}; Montreal ${fmtMaybe(town.distMontrealKm, 0, ' km')}.`;
+}
+
+function enginePayload(inputs, town) {
+  return {
+    town: {
+      town: town.town,
+      county: town.county,
+      zhvi: town.zhvi,
+      annual_rev: town.annualRevenue,
+      total_nonhomestead_rate: town.taxRatePct,
+      cla: town.cla,
+      local_option_rooms: town.hasLocalRooms ? 1 : 0,
+    },
+    price: inputs.price,
+    assessed: inputs.assessed,
+    nightly_rate: inputs.nightlyRate,
+    bedrooms: inputs.bedrooms,
+    occupancy_pct: inputs.occupancyPct,
+    avg_stay_nights: inputs.avgStay,
+    down_payment_pct: inputs.downPct,
+    loan_rate_annual: inputs.ratePct,
+    loan_term_years: inputs.termYears,
+    cleaning_pct_of_revenue: inputs.clnPct,
+    management_pct_of_revenue: inputs.mgmtPct,
+    insurance_pct_of_value: inputs.insPct,
+    electric_base_annual: inputs.electricBase,
+    electric_per_bedroom_per_night: inputs.electricPer,
+    propane_base_annual: inputs.propaneBase,
+    propane_per_bedroom_per_night: inputs.propanePer,
+    internet_annual: inputs.internet,
+    trash_annual: inputs.trash,
+    pest_control_annual: inputs.pest,
+    septic_annual: inputs.septic,
+    software_subscription_annual: inputs.software,
+    guest_supplies_annual: inputs.supplies,
+    grounds_upkeep_annual: inputs.grounds,
+    maintenance_reserve_pct_of_value: inputs.maintPct,
+  };
+}
+
+async function compute(inputs, town) {
+  const resp = await fetch('/api/compute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(enginePayload(inputs, town)),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || 'compute failed');
+  const opex = { ...data.opex_detail };
+  if (opex.software_subscription !== undefined) {
+    opex.software = opex.software_subscription;
+    delete opex.software_subscription;
+  }
+  return {
+    price: data.price,
+    down: data.down_payment,
+    loan: data.loan,
+    revenue: data.annual_revenue,
+    mortgage: data.annual_mortgage,
+    propertyTax: data.annual_property_tax,
+    opex,
+    totalOpex: data.annual_opex,
+    noi: data.noi,
+    cashFlow: data.cash_flow,
+    capRate: data.cap_rate,
+    cashOnCash: data.cash_on_cash,
+    dscr: data.dscr == null ? Infinity : data.dscr,
+    beRatio: data.break_even_revenue_ratio == null ? Infinity : data.break_even_revenue_ratio,
+    occupiedNights: data.occupied_nights,
+    turns: data.turns,
+    cleaningPerTurn: data.cleaning_per_turn,
+  };
+}
+
+function syncFixedSlidersFromNumbers() {
+  document.querySelectorAll('input[type="range"][data-sync]').forEach(slider => {
+    const num = document.getElementById(slider.dataset.sync);
+    if (!num) return;
+    let v = parseFloat(num.value);
+    if (!isFinite(v)) v = 0;
+    if (v > parseFloat(slider.max)) slider.max = String(Math.ceil(v));
+    slider.value = String(v);
+  });
+}
+
+function bindFixedSliders() {
+  document.querySelectorAll('input[type="range"][data-sync]').forEach(slider => {
+    const num = document.getElementById(slider.dataset.sync);
+    if (!num) return;
+    slider.addEventListener('input', () => {
+      num.value = slider.value;
+    });
+    num.addEventListener('input', syncFixedSlidersFromNumbers);
+  });
+  syncFixedSlidersFromNumbers();
+}
+
+function readInputs() {
+  const assessedRaw = document.getElementById('assessed').value.trim();
+  return {
+    town: document.getElementById('town').value,
+    price: parseFloat(document.getElementById('price').value) || 0,
+    bedrooms: parseInt(document.getElementById('bedrooms').value, 10) || 1,
+    assessed: assessedRaw === '' ? null : parseFloat(assessedRaw) || 0,
+    nightlyRate: parseFloat(document.getElementById('nightly-rate').value) || 0,
+    occupancyPct: parseFloat(document.getElementById('occupancy').value) || 0,
+    avgStay: parseFloat(document.getElementById('avg-stay').value) || 1,
+    downPct: parseFloat(document.getElementById('down').value) || 0,
+    ratePct: parseFloat(document.getElementById('rate').value) || 0,
+    termYears: parseInt(document.getElementById('term').value, 10) || 30,
+    clnPct: parseFloat(document.getElementById('cln-pct').value) || 0,
+    mgmtPct: parseFloat(document.getElementById('mgmt').value) || 0,
+    insPct: parseFloat(document.getElementById('ins-pct').value) || 0,
+    electricBase: parseFloat(document.getElementById('electric-base').value) || 0,
+    electricPer: parseFloat(document.getElementById('electric-per').value) || 0,
+    propaneBase: parseFloat(document.getElementById('propane-base').value) || 0,
+    propanePer: parseFloat(document.getElementById('propane-per').value) || 0,
+    internet: parseFloat(document.getElementById('internet').value) || 0,
+    trash: parseFloat(document.getElementById('trash').value) || 0,
+    pest: parseFloat(document.getElementById('pest').value) || 0,
+    septic: parseFloat(document.getElementById('septic').value) || 0,
+    software: parseFloat(document.getElementById('software').value) || 0,
+    supplies: parseFloat(document.getElementById('supplies').value) || 0,
+    grounds: parseFloat(document.getElementById('grounds').value) || 0,
+    maintPct: parseFloat(document.getElementById('maint-pct').value) || 0,
+  };
+}
+
+const LINE_LABELS = {
+  insurance: 'Insurance',
+  electric: 'Electric',
+  propane: 'Propane',
+  internet: 'Internet',
+  trash: 'Trash',
+  pest_control: 'Pest control',
+  septic: 'Septic',
+  software: 'Software subscription',
+  guest_supplies: 'Guest supplies',
+  management: 'Management',
+  cleaning: 'Cleaning',
+  grounds_upkeep: 'Grounds upkeep',
+  maintenance_reserve: 'Maintenance reserve',
+};
+
+async function render() {
+  const seq = ++renderSeq;
+  syncFixedSlidersFromNumbers();
+  const inputs = readInputs();
+  const town = townByName[inputs.town];
+  document.getElementById('operate').checked = inputs.mgmtPct > 0;
+  if (!town) return;
+  renderImpact(town);
+
+  // Assessed-value placeholder / override indicator
+  const assessedInput = document.getElementById('assessed');
+  const assessedHint = document.getElementById('assessed-hint');
+  const impliedAssessed = inputs.price * town.cla;
+  assessedInput.placeholder = fmt$(impliedAssessed) + ' (price × CLA)';
+  if (assessedInput.value.trim() === '') {
+    assessedHint.textContent = `auto · CLA ${town.cla.toFixed(3)}`;
+    assessedInput.classList.remove('override');
+  } else {
+    assessedHint.textContent = 'override';
+    assessedInput.classList.add('override');
+  }
+
+  // Town hint shows median revenue + implied town-median ADR at 40% occupancy
+  const medianAdrAt40 = town.annualRevenue / (365 * 0.40);
+  document.getElementById('town-hint').textContent = `town median $${town.annualRevenue.toLocaleString()}/yr · ~$${medianAdrAt40.toFixed(0)}/night at 40% occ`;
+
+  let r;
+  try {
+    r = await compute(inputs, town);
+  } catch (err) {
+    document.getElementById('out-cash').textContent = 'Engine unavailable';
+    document.getElementById('out-cash-sub').textContent = String(err.message || err);
+    return;
+  }
+  if (seq !== renderSeq) return;
+
+  // Rate hint shows annual revenue implied by the current rate × occupancy
+  document.getElementById('rate-hint').textContent = `$/night · ${fmt$(r.revenue)} / yr at ${inputs.occupancyPct}% occupancy`;
+
+  // Derived line: occupied nights + turns per year + implied cleaning per turn
+  document.getElementById('derived-line').textContent =
+    `${r.occupiedNights.toFixed(0)} occupied nights/yr · ${r.turns.toFixed(0)} turns · implied cleaning $${r.cleaningPerTurn.toFixed(0)}/turn`;
+
+  // Headline cash flow
+  const cashEl = document.getElementById('out-cash');
+  cashEl.textContent = fmt$(r.cashFlow);
+  cashEl.className = 'v hero-v ' + (r.cashFlow > 0 ? 'pos' : r.cashFlow < 0 ? 'neg' : '');
+  document.getElementById('out-cash-sub').textContent = `${fmt$(r.revenue)} revenue − ${fmt$(r.totalOpex + r.propertyTax)} opex − ${fmt$(r.mortgage)} debt service`;
+
+  // DSCR
+  const dscrEl = document.getElementById('out-dscr');
+  dscrEl.textContent = isFinite(r.dscr) ? r.dscr.toFixed(2) : '∞';
+  const dscrCls = r.dscr >= 1.25 ? 'pos' : r.dscr >= 1.0 ? 'warn' : 'neg';
+  dscrEl.className = 'v ' + dscrCls;
+  const dscrSub = r.dscr >= 1.25 ? 'lender comfort' : r.dscr >= 1.0 ? 'tight but clears' : 'below 1.0 — cash call';
+  document.getElementById('out-dscr-sub').textContent = dscrSub;
+
+  // Cap rate
+  const capEl = document.getElementById('out-cap');
+  capEl.textContent = fmtPct(r.capRate, 2);
+  capEl.className = 'v ' + (r.capRate >= 0.06 ? 'pos' : r.capRate >= 0.03 ? 'warn' : 'neg');
+
+  // Cash-on-cash
+  const cocEl = document.getElementById('out-coc');
+  cocEl.textContent = fmtPct(r.cashOnCash, 2);
+  cocEl.className = 'v ' + (r.cashOnCash >= 0.08 ? 'pos' : r.cashOnCash >= 0 ? 'warn' : 'neg');
+
+  // Break-even
+  const beEl = document.getElementById('out-be');
+  beEl.textContent = isFinite(r.beRatio) ? fmtPct(r.beRatio, 1) : '∞';
+  beEl.className = 'v ' + (r.beRatio <= 0.85 ? 'pos' : r.beRatio <= 1.0 ? 'warn' : 'neg');
+
+  // Town benchmark comparison table: same price & expenses, different revenue drivers
+  async function scenario(label, overrides, cls) {
+    const inp = { ...inputs, ...overrides };
+    const s = await compute(inp, town);
+    return {
+      label, cls,
+      revenue: s.revenue,
+      cashFlow: s.cashFlow,
+      dscr: s.dscr,
+      capRate: s.capRate,
+    };
+  }
+  const medianRate = town.annualRevenue / (365 * 0.40);
+  const topRate = (town.annualRevenue * 3) / (365 * 0.60);
+  const scenarios = await Promise.all([
+    scenario(`Town median (@ 40% occ, $${medianRate.toFixed(0)}/night)`, { nightlyRate: medianRate, occupancyPct: 40 }),
+    scenario(`Top-of-market (@ 60% occ, $${topRate.toFixed(0)}/night)`, { nightlyRate: topRate, occupancyPct: 60 }),
+    scenario(`Your inputs ($${inputs.nightlyRate}/night @ ${inputs.occupancyPct}%)`, {}, 'you'),
+  ]);
+  if (seq !== renderSeq) return;
+  const cmpBody = document.querySelector('#compare-table tbody');
+  cmpBody.innerHTML = scenarios.map(s => {
+    const dscrCls = s.dscr >= 1.25 ? 'pos' : s.dscr >= 1.0 ? 'warn' : 'neg';
+    const cfCls = s.cashFlow > 0 ? 'pos' : s.cashFlow < 0 ? 'neg' : '';
+    const capCls = s.capRate >= 0.06 ? 'pos' : s.capRate >= 0.03 ? 'warn' : 'neg';
+    return `<tr${s.cls ? ` class="${s.cls}"` : ''}>
+      <td>${s.label}</td>
+      <td>${fmt$(s.revenue)}</td>
+      <td class="${cfCls}">${fmt$(s.cashFlow)}</td>
+      <td class="${dscrCls}">${isFinite(s.dscr) ? s.dscr.toFixed(2) : '∞'}</td>
+      <td class="${capCls}">${fmtPct(s.capRate, 1)}</td>
+    </tr>`;
+  }).join('');
+
+  // Expense stack table
+  const tbody = document.querySelector('#stack-table tbody');
+  const rows = [];
+  rows.push(['section-head', 'Revenue', '']);
+  rows.push(['', 'Annual revenue', fmt$(r.revenue)]);
+  rows.push(['section-head', 'Fixed costs', '']);
+  rows.push(['', 'Property tax', fmt$(r.propertyTax)]);
+  for (const [k, v] of Object.entries(r.opex)) {
+    rows.push(['', LINE_LABELS[k] || k, fmt$(v)]);
+  }
+  rows.push(['total', 'Operating expenses', fmt$(r.totalOpex + r.propertyTax)]);
+  rows.push(['headline', 'NOI', fmt$(r.noi)]);
+  rows.push(['', 'Debt service (P&I)', fmt$(r.mortgage)]);
+  rows.push(['headline', 'Cash flow', fmt$(r.cashFlow)]);
+
+  tbody.innerHTML = rows.map(([cls, label, val]) =>
+    `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td>${val}</td></tr>`
+  ).join('');
+}
+
+async function init() {
+  const resp = await fetch('towns.json');
+  TOWNS = await resp.json();
+  TOWNS.forEach(t => { townByName[t.town] = townDefaults(t); });
+
+  const sel = document.getElementById('town');
+  sel.innerHTML = TOWNS.map(t => {
+    return `<option value="${t.town}">${t.town}${t.county ? ' · ' + t.county : ''}</option>`;
+  }).join('');
+
+  // Must run before the generic render listeners, which sync the checkbox from the fee.
+  document.getElementById('operate').addEventListener('input', e => {
+    document.getElementById('mgmt').value = e.target.checked ? 20 : 0;
+  });
+  bindFixedSliders();
+
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.dataset.tabContent === tab));
+    });
+  });
+
+  render();
+
+  // Markdown export for the current stack
+  addEventListener('claude:export', e => {
+    const rows = Array.from(document.querySelectorAll('#stack-table tbody tr')).map(tr => {
+      const [label, val] = tr.querySelectorAll('td');
+      return { Line: label.textContent, Amount: val.textContent };
+    });
+    e.detail.setRows('#stack-table', rows);
+  });
+}
+
+init();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
