@@ -511,7 +511,7 @@ function renderImpact(town) {
   const strs = town.activeStrs2025 == null ? 'not yet measured' : Number(town.activeStrs2025).toLocaleString();
   const seasonal = town.seasonalHomes == null ? 'not yet measured' : Number(town.seasonalHomes).toLocaleString();
   social.innerHTML = `<strong>${town.town}</strong>: ${homes} homes; ${strs} active STRs in September 2025 (${town.strShare2025 == null ? 'STR share not yet measured' : fmtPct(town.strShare2025, 1) + ' of homes'}); ${seasonal} seasonal homes (${town.seasonalShare == null ? 'seasonal share not yet measured' : fmtPct(town.seasonalShare, 1)}). Rooms tax on this town is ${town.hasLocalRooms ? '10% with the local option' : 'the 9% state rate'}.`;
-  env.innerHTML = `<strong>${town.town}</strong>: nearest ski area ${fmtMaybe(town.distSkiKm, 1, ' km')}; trailheads within 15 km ${fmtMaybe(town.trailheads15km, 0, '')}; nearest named water ${fmtMaybe(town.distLakeKm, 1, ' km')}; Green Mountain National Forest ${fmtMaybe(town.distGmnfKm, 1, ' km')}; Boston ${fmtMaybe(town.distBostonKm, 0, ' km')}; Montreal ${fmtMaybe(town.distMontrealKm, 0, ' km')}.`;
+  env.innerHTML = `<strong>${town.town}</strong>: nearest ski area ${fmtMaybe(town.distSkiKm, 1, ' km')}; trailheads within 15 km ${fmtMaybe(town.trailheads15km, 0, '')}; nearest named water ${fmtMaybe(town.distLakeKm, 1, ' km')}; center of Green Mountain National Forest ${fmtMaybe(town.distGmnfKm, 1, ' km')}; Boston ${fmtMaybe(town.distBostonKm, 0, ' km')}; Montreal ${fmtMaybe(town.distMontrealKm, 0, ' km')}.`;
 }
 
 function enginePayload(inputs, town) {

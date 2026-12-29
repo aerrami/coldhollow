@@ -1,0 +1,62 @@
+check,fold,model,RMSE_log,R2_log,R2_$,MAE_$,Bias_$,MAPE_%,n_test,settings
+county,0,Gradient Boosting (tuned),1.639,0.3326,0.136,880.3212,-438.1358,73.7889,3561,"{'learning_rate': 0.05, 'max_depth': 4}"
+county,1,Gradient Boosting (tuned),1.9169,0.2833,0.2886,880.5555,-361.1621,76.5524,3565,"{'learning_rate': 0.05, 'max_depth': 4}"
+county,2,Gradient Boosting (tuned),1.4593,0.2507,0.0742,891.4132,-579.1963,64.7183,3936,"{'learning_rate': 0.05, 'max_depth': 4}"
+county,3,Gradient Boosting (tuned),1.828,0.2354,0.0572,811.9744,-158.0342,99.9574,3651,"{'learning_rate': 0.05, 'max_depth': 4}"
+county,4,Gradient Boosting (tuned),1.9214,0.2464,0.2881,813.4511,-351.2581,84.9463,3860,"{'learning_rate': 0.05, 'max_depth': 4}"
+county,0,Random Forest (default),1.6596,0.3157,0.1582,862.0919,-406.0635,76.8326,3561,
+county,1,Random Forest (default),1.975,0.2392,0.2673,908.3064,-403.9142,81.0914,3565,
+county,2,Random Forest (default),1.5079,0.1999,0.0513,901.0084,-613.205,64.6833,3936,
+county,3,Random Forest (default),1.8797,0.1916,0.2128,759.5869,-189.2809,103.6359,3651,
+county,4,Random Forest (default),1.9522,0.222,0.3086,799.5827,-323.8822,84.2545,3860,
+county,0,Random Forest (dollars),1.7856,0.2078,0.2903,816.8238,-102.0321,95.2158,3561,
+county,1,Random Forest (dollars),2.0899,0.1481,0.3287,882.7329,-79.2872,103.5755,3565,
+county,2,Random Forest (dollars),1.5173,0.19,0.3121,788.0236,-270.2091,77.2378,3936,
+county,3,Random Forest (dollars),2.0575,0.0314,-0.0154,880.4897,287.5321,155.6254,3651,
+county,4,Random Forest (dollars),2.1003,0.0995,0.3926,792.8373,-5.2318,130.7084,3860,
+county,0,Random Forest (tuned),1.633,0.3374,0.148,871.7376,-489.4726,74.773,3561,"{'max_features': 0.4, 'min_samples_leaf': 10}"
+county,1,Random Forest (tuned),1.9004,0.2956,0.2823,892.4972,-476.2349,75.1939,3565,"{'max_features': 0.4, 'min_samples_leaf': 10}"
+county,2,Random Forest (tuned),1.4401,0.2702,0.0748,886.1389,-651.9518,61.102,3936,"{'max_features': 0.4, 'min_samples_leaf': 10}"
+county,3,Random Forest (tuned),1.8121,0.2486,0.2605,731.0882,-246.325,94.3418,3651,"{'max_features': 0.4, 'min_samples_leaf': 10}"
+county,4,Random Forest (tuned),1.9116,0.254,0.3073,794.8936,-394.5814,83.9323,3860,"{'max_features': 0.4, 'min_samples_leaf': 10}"
+county,0,Ridge (tuned),1.8544,0.1456,-0.281,1099.6697,-870.9667,85.1221,3561,{'alpha': 316.22776601683796}
+county,1,Ridge (tuned),2.083,0.1537,-0.2233,1099.7544,-822.8135,73.5215,3565,{'alpha': 100.0}
+county,2,Ridge (tuned),1.5718,0.1308,-0.1811,997.7526,-822.7552,63.4874,3936,{'alpha': 100.0}
+county,3,Ridge (tuned),1.908,0.167,-0.0948,861.1551,-549.8225,101.6058,3651,{'alpha': 100.0}
+county,4,Ridge (tuned),2.0908,0.1076,-0.2004,1029.0412,-678.8199,127.2836,3860,{'alpha': 100.0}
+tuning,80/20,Gradient Boosting (default),1.5929,0.4079,0.3097,766.7303,-352.033,62.3473,3715,
+tuning,80/20,Gradient Boosting (tuned),1.5236,0.4583,0.4338,688.2177,-259.087,58.7022,3715,"{'learning_rate': 0.1, 'max_depth': 5}"
+tuning,80/20,Random Forest (default),1.5438,0.4438,0.5271,626.0995,-279.647,56.024,3715,
+tuning,80/20,Random Forest (dollars),1.7537,0.2823,0.6044,597.9275,19.3478,77.237,3715,
+tuning,80/20,Random Forest (tuned),1.5246,0.4576,0.5358,625.4839,-301.764,55.052,3715,"{'max_features': 0.4, 'min_samples_leaf': 2}"
+tuning,80/20,Ridge (tuned),1.8802,0.175,-0.1368,981.3418,-600.2198,87.9272,3715,{'alpha': 10.0}
+years,2022,Gradient Boosting (exploratory),1.0887,0.1967,0.4375,757.5198,95.619,75.6415,2079,
+years,2023,Gradient Boosting (exploratory),1.5202,0.1601,0.5239,727.4359,379.1317,79.3942,2096,
+years,2024,Gradient Boosting (exploratory),1.4848,0.3318,0.659,522.4668,-126.5034,52.5182,2128,
+years,2025,Gradient Boosting (exploratory),1.7285,0.3304,0.6678,567.284,-229.1013,54.0429,2134,
+years,2026,Gradient Boosting (exploratory),2.0836,0.3485,0.7514,513.4755,-14.6733,71.0267,2134,
+years,2022,Random Forest (dollars),1.0729,0.2198,0.4357,765.7012,-79.5721,70.3022,2079,
+years,2023,Random Forest (dollars),1.5113,0.17,0.5132,710.7353,296.9973,76.1465,2096,
+years,2024,Random Forest (dollars),1.6487,0.1762,0.5794,613.3421,183.2121,88.0514,2128,
+years,2025,Random Forest (dollars),1.8954,0.1948,0.6347,623.0222,-32.1681,76.3496,2134,
+years,2026,Random Forest (dollars),2.3628,0.1622,0.6443,640.7604,36.1942,89.661,2134,
+years,2022,Random Forest (forecast),1.0584,0.2408,0.3875,777.4857,-137.9915,66.0234,2079,
+years,2023,Random Forest (forecast),1.4058,0.2818,0.5352,694.2456,213.0445,68.4484,2096,
+years,2024,Random Forest (forecast),1.4761,0.3396,0.5648,594.4814,-299.7656,51.833,2128,
+years,2025,Random Forest (forecast),1.671,0.3743,0.5724,643.4752,-442.3827,52.4828,2134,
+years,2026,Random Forest (forecast),1.9546,0.4267,0.6993,543.4984,-206.3676,53.4766,2134,
+years,2022,"Random Forest (forecast, dollars)",1.1214,0.1477,0.3717,793.0857,240.2717,115.3556,2079,
+years,2023,"Random Forest (forecast, dollars)",1.5752,0.0983,0.4427,794.965,482.4444,90.6083,2096,
+years,2024,"Random Forest (forecast, dollars)",1.6097,0.2146,0.6409,547.06,0.0795,71.0886,2128,
+years,2025,"Random Forest (forecast, dollars)",1.8544,0.2293,0.6751,573.4768,-163.124,62.1912,2134,
+years,2026,"Random Forest (forecast, dollars)",2.317,0.1943,0.7259,554.4997,107.4671,73.8791,2134,
+years,2022,Random Forest (original),1.1058,0.1712,0.3489,805.5838,-408.9594,52.3907,2079,
+years,2023,Random Forest (original),1.3284,0.3587,0.565,651.1402,41.9608,58.676,2096,
+years,2024,Random Forest (original),1.4439,0.3681,0.5876,593.187,-92.7238,67.6054,2128,
+years,2025,Random Forest (original),1.7232,0.3345,0.5325,672.6206,-345.1282,61.0158,2134,
+years,2026,Random Forest (original),2.0003,0.3995,0.5859,647.6008,-303.9684,66.9391,2134,
+years,2022,Same month last year,1.4046,-0.3371,0.1087,830.158,-132.3071,61.5785,2079,
+years,2023,Same month last year,1.4353,0.2513,0.4742,711.3398,317.3427,67.518,2096,
+years,2024,Same month last year,1.6264,0.1983,0.5278,588.8677,214.7027,67.7785,2128,
+years,2025,Same month last year,1.9219,0.1722,0.6706,556.0104,-23.8276,60.162,2134,
+years,2026,Same month last year,2.1083,0.3329,0.7027,539.6367,66.3381,82.9023,2134,

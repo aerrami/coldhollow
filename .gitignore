@@ -21,9 +21,6 @@ data/raw/str_by_town*.csv
 # Vermont slice goes to data/clean/ instead. Rebuildable via scripts/fetch_zillow.py.
 data/raw/zillow/*.csv
 
-# Prior Module-11 used-car CSV: too large for a plain GitHub push
-archive/module_11/vehicles.csv
-
 # Private data: never commit
 data/raw/hospitable/
 data/private/

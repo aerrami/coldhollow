@@ -3,10 +3,19 @@
 **Rural Vermont short-term-rental investment model, built on free public data.** Berkeley ML AI Capstone.
 
 - **Module 20.1 baseline notebook:** [notebooks/capstone_eda.ipynb](notebooks/capstone_eda.ipynb)
-- **Module 24 ensemble notebook:** [notebooks/module_24_ensembles.ipynb](notebooks/module_24_ensembles.ipynb) — Random Forest cuts the Ridge baseline's typical dollar error from ~$981 to ~$626/month (**-36% MAE**) and lifts R² on log-revenue from 0.175 to **0.444**. Honest leave-one-county-out holdout drops it to **0.234** — still above the Ridge baseline, which is the real-world generalization floor.
+- **Module 24 ensemble notebook:** [notebooks/module_24_ensembles.ipynb](notebooks/module_24_ensembles.ipynb) — Random Forest trained on dollars misses by about **$598/month**, against $915 for a simple season median and $885 for the best linear model. In counties it has never seen, the miss is about **$832/month**. For towns with history, repeating last year's month is as accurate in dollars as the forecast model.
+- **Pro-forma notebook:** [notebooks/25_proforma_v0.ipynb](notebooks/25_proforma_v0.ipynb) — cash flow under full running costs.
 - **Phase 2 progress:** Zillow home values ([Phase 2a](#phase-2-enrichment-zillow-home-values)), OpenStreetMap town-attraction features ([Phase 2b](#phase-2b-openstreetmap-town-attraction-features)), and now VT property tax + rooms tax + FRED mortgage rates ([Phase 2c](#phase-2c-operating-costs-and-cash-on-cash-roi)) merged into the panel. Two cost models, two headlines: at a **20% opex bucket**, **7 of 171** towns cash-flow and a small town in Vermont is #1; with the **itemized opex stack** at town-median revenue and 40% occupancy, **0 of 171** towns cash-flow, and that small town’s DSCR is **0.55**.
 - **Calculator:** `python scripts/serve_calculator.py` serves the Vermont STR pro-forma page. Every figure is computed by `coldhollow.proforma`.
-- **Package:** `pip install -e .` installs `coldhollow` — flat modules for data loading (`coldhollow.data`), feature engineering (`coldhollow.features`), the Ridge baseline (`coldhollow.models`), Module 24 ensembles (`coldhollow.ensembles`), and the pro-forma engine (`coldhollow.proforma`). The Module 24 notebook is deliberately thin because the models are reproducible from a few lines of API.
+- **Package:** `pip install -e .` installs `coldhollow` — flat modules for data loading (`coldhollow.data`), feature engineering (`coldhollow.features`), the Ridge baseline (`coldhollow.models`), Module 24 ensembles (`coldhollow.ensembles`), the year-ahead forecast (`coldhollow.forecast`), and the pro-forma engine (`coldhollow.proforma`). The Module 24 notebook is deliberately thin because the models are reproducible from a few lines of API.
+
+## Plain-English summary
+- **What it does:** estimates what a typical short-term rental earns in a Vermont town, then works out whether that income covers the mortgage, taxes and running costs. It uses only free public data.
+- **How good it is:** the best model's typical miss is about **$598 a month**, against $915 for simply using the season's typical figure. For a county it has never seen, expect a miss of about **$832 a month**.
+- **Where it falls short:** if a town already has rental history, last year's figure for the same month is as good a guess in dollars as the model.
+- **What it says about buying:** at typical town revenue, home prices and full running costs, **none of the 171 towns** analyzed covers its costs. A buyer needs to do clearly better than the town's typical rental, or pay less.
+
+These are town-level estimates, not a prediction for any one property and not financial advice.
 
 ## Research question
 Can a model built only on public data accurately predict the revenue and return of a short-term rental in rural central Vermont — using a small town in Vermont as a case study of small-town dynamics — and do its predictions hold up in other rural areas with similar characteristics?
@@ -31,7 +40,7 @@ VHFA's December 8, 2025 analysis, read at [vhfa.org](https://vhfa.org/news/blog/
 ### Environmental impact
 The public model records landscape and trip context, and it records utility costs in dollars. It does not measure energy use, emissions, water, waste, or habitat change.
 
-**What the project already records.** Phase 2b uses OpenStreetMap distances and counts for ski areas, lakes, trailheads, and the Green Mountain National Forest, plus great-circle distance to Boston, New York, and Montreal. Those features describe tourism access and trip length. They are not an environmental-impact measure. For the case-study small town, the OSM table records **4.2 km** to the nearest ski area, **3** ski areas within 25 km, **34** trailheads within 15 km, **4.5 km** to the nearest named water body, **51 km** to the Green Mountain National Forest, **229 km** to Boston, and **185 km** to Montreal. Seasonality is large in the revenue model: mud season about **74% below** the Vermont baseline town-month, foliage about **135% above**, summer about **98% above**. That is demand timing, not an emissions inventory.
+**What the project already records.** Phase 2b uses OpenStreetMap distances and counts for ski areas, lakes, trailheads, and the Green Mountain National Forest, plus great-circle distance to Boston, New York, and Montreal. Those features describe tourism access and trip length. They are not an environmental-impact measure. For the case-study small town, the OSM table records **4.2 km** to the nearest ski area, **3** ski areas within 25 km, **34** trailheads within 15 km, **4.5 km** to the nearest named water body, **51 km** to the center point of the Green Mountain National Forest (not its edge), **229 km** to Boston, and **185 km** to Montreal. Seasonality is large in the revenue model: mud season about **74% below** the Vermont baseline town-month, foliage about **135% above**, summer about **98% above**. That is demand timing, not an emissions inventory.
 
 **Operating costs are dollars, not resource use.** The calculator and itemized stack include electric, propane, trash, septic, and grounds upkeep as costs. The Phase 2c screen uses a **20%** operating-cost bucket. The itemized case for the small town at its ZHVI reports opex of **$17,360**, about **59%** of revenue. Those figures do not convert to kilowatt-hours, gallons, or tons.
 
@@ -57,46 +66,76 @@ Coverage is January 2018 through September 2026 across 202 Vermont towns (includ
 - **Features:** `log_listings`, `Avg Bedrooms`, `str_share_2025`, `str_growth_2019_2025`, `seasonal_share`, `year`, `County`, and a `season` bin (`winter_ski`, `mud_season`, `summer`, `foliage`, `shoulder`) that matches how Vermont STR demand actually moves. `Avg Occupancy Rate` is deliberately **excluded** — a buyer does not know future occupancy, and using it as a feature would leak the answer and inflate apparent accuracy.
 - **Pipeline:** `StandardScaler` on the numeric block, `OneHotEncoder` on the categorical block, Ridge on top.
 - **Tuning:** 5-fold cross-validated grid search on `alpha` over a log grid.
-- **Split:** 80 / 20 random split, seeded. Time-based and geographic holdouts are deferred to Module 24.
-- **Evaluation metric:** RMSE on log-revenue is the primary metric (it penalizes multiplicative error on a target that spans $0 to $35,000/month, so a baseline that predicts the right order of magnitude everywhere beats one that nails ski towns and misses rural towns in the same direction). MAE and MAPE in dollars are reported for the business-facing story.
+- **Split:** 80 / 20 random split, seeded. Whole-county and future-month tests are in the Module 24 model checks below.
+- **Evaluation metric:** RMSE on log-revenue is the metric the Module 20.1 baseline is tuned on (it penalizes multiplicative error on a target that spans $0 to $35,000/month, so a baseline that predicts the right order of magnitude everywhere beats one that nails ski towns and misses rural towns in the same direction). Final comparisons use dollars (R², typical miss and average bias), because the log scale is dominated by $0 months.
 
 ## Results
 
-| Model | RMSE (log) | R² (log) | MAE ($) | MAPE (%) |
+| Model | R² ($) | Typical miss, MAE ($) | Average bias ($) | R² (log) | MAPE (%) |
+|---|---|---|---|---|---|
+| Mean baseline (log scale) | -0.43 | $1,159 | -$900 | 0.00 | 123.4 |
+| Season median | 0.11 | $915 | -$205 | 0.03 | 136.4 |
+| Ridge (CV-tuned, α=10) | -0.14 | $981 | -$600 | 0.175 | 87.9 |
+| Ridge trained on dollars | 0.22 | $885 | +$2 | -0.01 | 161.1 |
+| Gradient Boosting (Module 24) | 0.31 | $767 | -$352 | 0.408 | 62.3 |
+| Random Forest, log target (Module 24) | 0.53 | $626 | -$280 | **0.444** | **56.0** |
+| **Random Forest, dollar target (Module 24)** | **0.60** | **$598** | +$19 | 0.282 | 77.2 |
+
+**The Module 20.1 baseline.** Ridge moves R² on log revenue from 0 to **0.175**, so public data carries signal. In dollars it is weak: it misses by $981 a month, worse than the season's median ($915), because it guesses about $600 too low on average. Plain linear regression scores the same as Ridge.
+
+**Why the log score misleads.** About 7% of town-months have a $0 median, and on the log scale they sit far from all others. The log-trained Random Forest's 0.444 depends heavily on spotting them: on the remaining months alone it scores **-0.31**. Trained on dollars, the same forest scores 0.50 on those months, removes nearly all the low bias and has the smallest typical miss. The trade-off is a higher percentage error. Dollar scores are therefore the ones to compare.
+
+**Model checks.** `python scripts/run_model_checks.py` reproduces all three (seven to eight minutes) and saves them to `data/clean/model_checks.csv`.
+
+*Tuning* adds little to the log-trained Random Forest ($626 to $625) and more to Gradient Boosting ($767 to $688).
+
+*Unseen counties.* Five folds, each holding out 2–3 whole counties:
+
+| Model | R² ($) | MAE ($) | Bias ($) | R² (log) |
 |---|---|---|---|---|
-| Mean baseline | 2.07 | 0.00 | $1,159 | 123.4 |
-| Linear regression | 1.88 | 0.175 | $981 | 87.9 |
-| **Ridge (CV-tuned, α=10)** | **1.88** | **0.175** | **$981** | **87.9** |
-| Gradient Boosting (Module 24) | 1.59 | 0.408 | $767 | 62.3 |
-| **Random Forest (Module 24)** | **1.54** | **0.444** | **$626** | **56.0** |
+| Ridge (tuned) | -0.20 | $1,017 | -$749 | 0.141 |
+| Gradient Boosting (tuned) | 0.17 | $856 | -$378 | 0.270 |
+| Random Forest (log, tuned) | 0.22 | $835 | -$452 | 0.281 |
+| **Random Forest (dollars)** | **0.26** | **$832** | **-$34** | 0.135 |
 
-The Ridge baseline moves R² on log-revenue from zero to **0.175** and cuts the typical dollar error by about **15%** relative to always predicting the mean. Ridge and plain Linear regression perform the same at this feature count — with only 8 numeric features and 20 one-hot columns, regularization has little to do, which was the planned signal to escalate to ensemble models in Module 24. 88% MAPE is high but expected for a dataset where many small-town months have reported median revenues of a few hundred dollars (a $100 error on a $200 reading is a 50% MAPE even when the model is in the right neighborhood).
+*Future months.* Train on the past, predict the next 12 months, averaged over five separate years:
 
-**Module 24: Random Forest wins by a lot.** On the same 80/20 split and the same features, Random Forest more than doubles the Ridge R² (0.175 → 0.444) and cuts typical dollar error from $981 to $626/month — about **-36% MAE**. Ridge is linear in standardized features, but Vermont STR revenue is not: foliage weekends in ski-adjacent towns, supply saturation in larger markets, and season × county interactions are all non-linear. RF and GBM find those implicitly. Honest caveat from the geographic holdout: leave-one-county-out cross-validation (GroupKFold grouped by county, 5 folds) drops Random Forest R² to about **0.234** — still above the Ridge baseline's random-split floor, but a reminder that about half the headline gain over Ridge comes from within-county information that only exists because the random split put adjacent months of the same county into both halves. The ~0.23 figure is the honest read for predicting into a brand-new rural Northeast market with no local training data.
+| Model | R² ($) | MAE ($) | Bias ($) | R² (log) |
+|---|---|---|---|---|
+| Same month last year | 0.50 | $645 | +$88 | 0.124 |
+| Random Forest (dollars) | 0.56 | $671 | +$81 | 0.185 |
+| Random Forest (forecast) | 0.55 | $651 | -$175 | 0.333 |
+| Random Forest (forecast, dollars) | 0.57 | $653 | +$133 | 0.177 |
+| Gradient Boosting (exploratory) | **0.61** | **$618** | +$21 | 0.273 |
+
+The forecast model (`coldhollow.forecast`) uses only inputs at least 12 months old, plus county, season and year. It only ties last year's number in dollars, and training it on dollars does not help. The exploratory model has the lowest average miss but beats last year's number in only three of five years. Several variants were tried on the same years, so small gaps are suggestive, not proof. Use the dollar-trained Random Forest for towns without history, and the forecast model beside last year's actual number for towns with it.
+
+![Module 24 model comparison: R² in dollars and typical dollar error](images/module_24_model_comparison.png)
 
 ## Key findings
 
 1. **Season is the biggest mover.** Mud season (Apr–May) sits about **74% below** the Vermont baseline town-month; foliage (Sep–Oct) sits about **135% above**; summer (Jun–Aug) about **98% above**. No other single feature comes close. This matches the four-season Vermont demand shape and tells investors the headline annual number is the wrong summary — monthly cash flow is seasonal by construction. See [`images/seasonality.png`](images/seasonality.png).
 2. **County fixed effects matter a lot.** Chittenden +54%, Lamoille +37%, Bennington +43%, Addison +26% versus Grand Isle −57%, Franklin −55%, Essex −43%. Which half of the state a listing is in is already a reliable prior before any property-level detail. See [`images/correlation_heatmap.png`](images/correlation_heatmap.png).
-3. **Supply drives revenue roughly log-linearly.** Each doubling of active listings in a town-month corresponds to about a **+20%** median revenue. Bigger markets both command and support higher medians. See [`images/supply_vs_revenue.png`](images/supply_vs_revenue.png).
+3. **Supply has a modest effect.** All else equal, each doubling of active listings in a town-month goes with about **+11%** median revenue. On its own the link is weak (correlation 0.10 on log scales). See [`images/supply_vs_revenue.png`](images/supply_vs_revenue.png).
 4. **STR share of housing stock is a story feature, not a predictor.** `str_share_2025` barely moves the Ridge coefficient once county and supply are in the model. "How saturated is this town with STRs" is less informative for revenue than "where in the state and what time of year."
-5. **A small town in Vermont is noisy but sits in the right neighborhood.** Baseline MAE is **~$1,230/month** on that town's 105 town-months; MAPE is inflated by small numerators. The town-level data is lumpy because a small Vermont town has 3–6 active listings in a typical month. The Module 24 ground-truth check against the author's own property's booking history is the real validation. See [`images/small_town_actual_vs_predicted.png`](images/small_town_actual_vs_predicted.png).
+5. **A small town in Vermont is noisy but sits in the right neighborhood.** Baseline MAE is **~$1,230/month** on that town's 105 town-months; MAPE is inflated by small numerators. The town-level data is lumpy because its median comes from about 8 active listings on average. A check against a real property's booking history would be the real validation; it has not been done. See [`images/small_town_actual_vs_predicted.png`](images/small_town_actual_vs_predicted.png).
 
 ## Limitations (what Module 20.1 does not solve)
 - **VHFA aggregates to town × month, so there is no per-listing data.** Features that would matter for a specific property — property type, specific amenities, photo quality, exact lat/lon, review text — are not available at this granularity.
 - **The dataset is Vermont-only.** The capstone's rural-STR thesis also covers the Adirondacks, northern NH, and western Maine, but Inside Airbnb does not cover those either, and VHFA is a Vermont agency.
 - **The dataset ends September 2026.** Fall foliage 2026 is partial coverage.
-- **A small town in Vermont is itself too small to train on.** Town-level median with 3–6 listings is noisy; real validation needs the author's own booking history, added in Module 24.
+- **A small town in Vermont is itself too small to train on.** A town-level median from a handful of listings is noisy; real validation needs the author's own booking history, which has not been done and would stay out of this repository.
 
-## Next steps (Module 24 and beyond)
-- Ensemble models (random forest, gradient boosting) for the non-linear interactions Ridge can't capture, compared against this Module 20.1 baseline.
-- Geographic-holdout testing on comparable rural areas — requires acquiring Airbnb data for the Adirondacks, northern NH, and western Maine (likely scraping or an Inside Airbnb data request).
-- OpenStreetMap features: drive times to Boston / NYC / Montreal, distance to trails, lakes, ski areas, Green Mountain National Forest.
-- Zillow ZHVI/ZORI and county assessor data to turn revenue into cash-on-cash ROI.
-- NLP sentiment on guest reviews.
-- Monte Carlo simulation on rate / occupancy / cost uncertainty for a best-, typical-, and worst-case ROI band.
-- Ground-truth validation against the author's own booking history for a small town in Vermont.
-- A generative-AI chatbot as the delivery layer, where every number comes from the trained models rather than the LLM itself.
+## Next steps
+Done since Module 20.1: ensemble models, OpenStreetMap features, Zillow home values, cash-on-cash ROI, whole-county and future-month tests, and the pro-forma calculator.
+
+Still open:
+- Test the exploratory absolute-error model on new months as VHFA publishes them.
+- Re-run the ensembles on the enriched panel (Zillow + OpenStreetMap features).
+- Test on comparable rural areas outside Vermont (Adirondacks, northern NH, western Maine), which needs new data.
+- Monte Carlo simulation on rate, occupancy and cost uncertainty.
+- Validation against a real booking history, kept out of this repository.
+- Review sentiment, and a chatbot whose numbers all come from the models.
 
 ## Phase 2 enrichment: Zillow home values
 
@@ -254,26 +293,33 @@ For a buyer with an existing low-rate mortgage, or paying cash, or operating wel
 ├── pyproject.toml                 (installable `coldhollow` package)
 ├── requirements.txt
 ├── coldhollow/                    (importable package)
-│   ├── __init__.py
-│   ├── data.py                    (loaders: panel, ZHVI, OSM, FRED, VT tax, pro-forma)
+│   ├── data.py                    (loaders: panel, ZHVI, OSM, FRED, VT tax, cash flow)
 │   ├── features.py                (season bin, log transforms, housing-stock merge)
 │   ├── models.py                  (Ridge pipeline, grid-search, metrics reporter)
-│   └── ensembles.py               (RandomForest, GradientBoosting, leave-one-county-out)
+│   ├── ensembles.py               (RandomForest, GradientBoosting, whole-county holdout)
+│   ├── forecast.py                (year-ahead forecast for towns with history)
+│   ├── proforma.py                (per-property cash-flow engine)
+│   └── calculator.py              (connects the web calculator to the engine)
 ├── notebooks/
 │   ├── capstone_eda.ipynb         (Module 20.1 EDA + baseline Ridge)
-│   └── module_24_ensembles.ipynb  (Module 24: RF / GBM vs Ridge, geographic holdout)
+│   ├── module_24_ensembles.ipynb  (Module 24: RF / GBM vs Ridge, model checks)
+│   └── 25_proforma_v0.ipynb       (pro-forma engine and price x rate sweep)
 ├── scripts/
 │   ├── fetch_zillow.py            (Phase 2a: Zillow ZHVI+ZORI download + VT filter)
 │   ├── fetch_osm.py               (Phase 2b: Overpass API + per-town feature engineering)
 │   ├── fetch_operating_costs.py   (Phase 2c: FRED mortgage + VT property tax + VT rooms tax)
-│   └── build_cash_flow.py         (Phase 2c: per-town pro-forma + ranking chart)
+│   ├── fetch_vt_properties.py     (statewide assessments and last sales; output gitignored)
+│   ├── build_cash_flow.py         (Phase 2c: per-town pro-forma + ranking chart)
+│   ├── build_calculator_towns.py  (town data for the calculator)
+│   ├── run_model_checks.py        (tuning, unseen-county and future-month tests)
+│   ├── serve_calculator.py        (runs the calculator locally)
+│   └── serve_local.py             (same, filled from a private local file)
+├── tests/                         (pytest)
+├── web/calculator/                (calculator page and town data)
 ├── data/
 │   ├── raw/                       (VHFA .twbx, Zillow raw CSVs, OSM JSON, VT tax XLSX — bulky CSVs gitignored)
 │   └── clean/                     (CSVs the loaders read)
-├── images/                        (PNGs the notebooks write, referenced above)
-├── docs/                          (strategic docs — open-core plan etc.)
-└── archive/
-    └── module_11/                 (prior used-car project, kept for reference)
+└── images/                        (PNGs the notebooks write, referenced above)
 ```
 
 ## How to reproduce
@@ -283,6 +329,7 @@ pip install -r requirements.txt            # notebook/plotting extras
 pip install -e ".[dev]"                    # pytest
 
 pytest                                     # mortgage, CLA tax, Phase 2c, town lists
+python scripts/run_model_checks.py         # tuning, unseen-county and future-month tests (~8 min)
 python scripts/build_calculator_towns.py   # rewrite both calculator town JSON files
 python scripts/serve_calculator.py         # http://127.0.0.1:8765 — cash flow plus town housing and map context; no impact score
 
@@ -291,7 +338,7 @@ jupyter notebook notebooks/module_24_ensembles.ipynb
 ```
 The notebooks read only files from `data/clean/`, so the Tableau workbook does not need to be redownloaded. If `data/clean/` is empty, re-extract from `data/raw/str_snapshot.twbx` using the `tableauhyperapi` package (one-time setup, documented at the top of the Module 20.1 notebook).
 
-The Module 24 notebook is intentionally thin — the models live in `coldhollow/`, and the notebook is six API calls, four plots, and the narrative:
+The Module 24 notebook is intentionally thin — the models live in `coldhollow/`, and the notebook is mostly API calls, plots, saved check results, and the narrative:
 
 ```python
 import coldhollow as ch

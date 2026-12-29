@@ -76,7 +76,12 @@ def tune_ridge(
 
 
 def report(name: str, y_true_log: pd.Series, y_pred_log: np.ndarray) -> dict:
-    """One-row metric dict: RMSE_log, R2_log, MAE_$, MAPE_%."""
+    """One-row metric dict on both scales.
+
+    ``R2_$``, ``MAE_$`` and ``Bias_$`` are the scores to compare models on: the
+    log-scale ones are driven largely by the few town-months with a $0 median.
+    ``Bias_$`` is mean predicted minus actual, so negative means guessing low.
+    """
     rmse_log = np.sqrt(mean_squared_error(y_true_log, y_pred_log))
     r2 = r2_score(y_true_log, y_pred_log)
     y_true_dollar = np.expm1(np.asarray(y_true_log, dtype=float))
@@ -90,7 +95,9 @@ def report(name: str, y_true_log: pd.Series, y_pred_log: np.ndarray) -> dict:
         "model": name,
         "RMSE_log": rmse_log,
         "R2_log": r2,
+        "R2_$": r2_score(y_true_dollar, y_pred_dollar),
         "MAE_$": mae,
+        "Bias_$": (y_pred_dollar - y_true_dollar).mean(),
         "MAPE_%": 100 * mape,
     }
 

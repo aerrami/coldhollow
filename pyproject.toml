@@ -27,4 +27,4 @@ testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 include = ["coldhollow*"]
-exclude = ["notebooks*", "scripts*", "data*", "archive*", "docs*", "images*"]
+exclude = ["notebooks*", "scripts*", "data*", "docs*", "images*"]

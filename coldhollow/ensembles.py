@@ -10,6 +10,7 @@ from typing import Callable, Iterable
 
 import numpy as np
 import pandas as pd
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import Pipeline
@@ -40,6 +41,32 @@ def random_forest_pipeline(
             ),
         ]
     )
+
+
+def _log1p_at_least_zero(dollars: np.ndarray) -> np.ndarray:
+    """A linear model can predict below $0, which has no log; treat it as $0."""
+    return np.log1p(np.maximum(dollars, 0))
+
+
+def on_dollars(pipeline: Pipeline) -> TransformedTargetRegressor:
+    """Train ``pipeline`` on dollars while keeping the log1p interface.
+
+    ``fit`` still takes log1p revenue and ``predict`` still returns it, so the
+    result works anywhere the log-target pipelines do. Training on dollars stops
+    the $0 town-months, which sit far from all others on the log scale, from
+    pulling every prediction down.
+    """
+    return TransformedTargetRegressor(
+        regressor=pipeline,
+        func=np.expm1,
+        inverse_func=_log1p_at_least_zero,
+        check_inverse=False,
+    )
+
+
+def dollar_random_forest_pipeline(**kwargs) -> TransformedTargetRegressor:
+    """Recommended model: the same Random Forest, trained on dollars."""
+    return on_dollars(random_forest_pipeline(**kwargs))
 
 
 def gradient_boosting_pipeline(
@@ -73,24 +100,34 @@ def compare_ensembles(
     y_train: pd.Series,
     y_test: pd.Series,
 ) -> tuple[pd.DataFrame, dict]:
-    """Train RF + GB on the same split as the Ridge baseline; return (table, fitted)."""
+    """Train both forests and GB on the Ridge baseline's split; return (table, fitted)."""
     rf = random_forest_pipeline().fit(X_train, y_train)
+    rf_dollars = dollar_random_forest_pipeline().fit(X_train, y_train)
     gb = gradient_boosting_pipeline().fit(X_train, y_train)
     table = pd.DataFrame(
         [
             report("Random Forest", y_test, rf.predict(X_test)),
+            report("Random Forest (dollars)", y_test, rf_dollars.predict(X_test)),
             report("Gradient Boosting", y_test, gb.predict(X_test)),
         ]
     )
-    return table, {"random_forest": rf, "gradient_boosting": gb}
+    return table, {
+        "random_forest": rf,
+        "random_forest_dollars": rf_dollars,
+        "gradient_boosting": gb,
+    }
 
 
-def feature_importances(fitted_pipeline: Pipeline) -> pd.DataFrame:
+def feature_importances(
+    fitted_pipeline: Pipeline | TransformedTargetRegressor,
+) -> pd.DataFrame:
     """Return a DataFrame of (feature, importance), sorted descending.
 
     Reads impurity-based importances from the trained ensemble and labels them
     with the names produced by the ColumnTransformer (numeric + one-hot).
     """
+    if isinstance(fitted_pipeline, TransformedTargetRegressor):
+        fitted_pipeline = fitted_pipeline.regressor_
     pre: object = fitted_pipeline.named_steps["pre"]
     model: object = fitted_pipeline.named_steps["model"]
     names = pre.get_feature_names_out()
@@ -109,7 +146,7 @@ def leave_one_county_out(
 ) -> pd.DataFrame:
     """GroupKFold CV where the group is County — a genuine geographic holdout.
 
-    Returns per-fold metrics (RMSE_log, R2_log, MAE_$, MAPE_%) plus the list
+    Returns per-fold metrics (see :func:`coldhollow.models.report`) plus the list
     of counties held out in each fold.
     """
     X = df[list(numeric_feats) + list(cat_feats)]
